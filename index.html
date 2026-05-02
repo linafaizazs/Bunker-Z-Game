@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Bunker Z: Mystery - Final Battle</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-look-at-component@0.8.0/dist/aframe-look-at-component.min.js"></script>
+    <style>
+        /* CSS TAMPILAN AWAL & AKHIR */
+        #overlay, #gameOverScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #220000 0%, #000000 100%);
+            color: #ff0000; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 9999;
+            font-family: 'Courier New', Courier, monospace; text-align: center;
+        }
+        #gameOverScreen {
+            display: none;
+            background: rgba(0, 0, 0, 0.9);
+            border: 5px solid #ff0000;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 5rem; margin: 0; letter-spacing: 15px;
+            text-shadow: 0 0 20px #ff0000; animation: flicker 2s infinite;
+        }
+        .subtitle { color: #888; font-size: 1.2rem; margin-bottom: 40px; letter-spacing: 3px; }
+        .stat-box { font-size: 2rem; color: #fff; margin-bottom: 30px; }
+        
+        button {
+            padding: 15px 50px; background: transparent;
+            color: #ff0000; border: 2px solid #ff0000;
+            font-size: 1.5rem; font-weight: bold; cursor: pointer;
+            transition: 0.3s; box-shadow: 0 0 10px #ff0000;
+        }
+        button:hover { background: #ff0000; color: #000; box-shadow: 0 0 30px #ff0000; }
+
+        @keyframes flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENU AWAL -->
+    <div id="overlay">
+        <h1>BUNKER Z</h1>
+        <div class="subtitle">Mystery Open World</div>
+        <button onclick="startGame()">MASUK MISI</button>
+        <div style="margin-top: 30px; color: #555; font-size: 0.8rem;">
+            W,A,S,D: JALAN | KLIK: TEMBAK | Q: BOM
+        </div>
+    </div>
+
+    <!-- TAMPILAN GAME OVER -->
+    <div id="gameOverScreen">
+        <h1 style="color: #fff; text-shadow: 0 0 30px #ff0000;">YOU DIED</h1>
+        <div class="stat-box" id="finalScore">KILLS: 0</div>
+        <button onclick="location.reload()">COBA LAGI</button>
+    </div>
+
+    <a-scene shadow="type: pcfsoft">
+        <a-assets>
+            <img id="zombie1" src="zombie-assets/zoembi1.png">
+            <img id="zombie2" src="zombie-assets/zoembi2.png">
+            <img id="zombie3" src="zombie-assets/zoembi3.png">
+            <img id="clockIcon" src="zombie-assets/clock.png">
+            <audio id="shootSound" src="zombie-assets/shoot.mp3"></audio>
+            <audio id="bombSound" src="zombie-assets/explosion.mp3"></audio>
+        </a-assets>
+
+        <a-entity id="rig" position="0 0 0">
+            <a-camera id="mainCamera" look-controls="pointerLockEnabled: true" wasd-controls="acceleration: 65">
+                <a-entity cursor="fuse: false" position="0 0 -1" geometry="primitive: ring; radiusInner: 0.007; radiusOuter: 0.01" material="color: #00ff00; shader: flat"></a-entity>
+                
+                <a-light type="point" intensity="1.2" distance="35" color="#fff" position="0 0 0"></a-light>
+                <a-light type="spot" intensity="0.7" distance="45" angle="65" penumbra="0.5" color="#fff" position="0 0 0"></a-light>
+
+                <a-entity id="weaponContainer" position="0.3 -0.2 -0.4">
+                    <a-entity id="gunModel">
+                        <a-box width="0.05" height="0.08" depth="0.25" color="#888"></a-box>
+                        <a-cylinder radius="0.018" height="0.3" rotation="90 0 0" position="0 0.04 0.1" color="#222"></a-cylinder>
+                    </a-entity>
+                    <a-sphere id="bombModel" radius="0.1" color="#222" visible="false">
+                        <a-cylinder radius="0.005" height="0.06" position="0 0.1 0" color="red"></a-cylinder>
+                    </a-sphere>
+                </a-entity>
+
+                <a-entity position="0 -0.4 -0.8">
+                    <a-entity position="-0.3 0 0"><a-plane width="0.25" height="0.1" color="#000" opacity="0.8"></a-plane><a-text id="scoreText" value="KILLS: 0" align="center" width="1" color="#00ff00"></a-text></a-entity>
+                    <a-entity position="0 0 0"><a-plane width="0.25" height="0.1" color="#000" opacity="0.8"></a-plane><a-text id="timeText" value="60s" align="center" width="1" color="#38bdf8"></a-text></a-entity>
+                    <!-- REVISI: Sekarang default tertulis BOMB: 1 -->
+                    <a-entity position="0.3 0 0"><a-plane width="0.25" height="0.1" color="#000" opacity="0.8"></a-plane><a-text id="bombText" value="BOMB: 1" align="center" width="1" color="#ff3d00"></a-text></a-entity>
+                </a-entity>
+            </a-camera>
+        </a-entity>
+
+        <a-entity id="sfxShoot" sound="src: #shootSound; poolSize: 5"></a-entity>
+        <a-entity id="sfxBomb" sound="src: #bombSound; poolSize: 2"></a-entity>
+
+        <a-light type="ambient" color="#2a2a2a"></a-light> 
+        <a-plane position="0 0 0" rotation="-90 0 0" width="2000" height="2000" color="#111" src="https://cdn.aframe.io/a-grid.png" repeat="1000 1000"></a-plane>
+        <a-sky color="#020202"></a-sky>
+
+        <a-entity id="envContainer"></a-entity>
+    </a-scene>
+
+    <script>
+        // REVISI: bombs diubah menjadi 1
+        let score = 0, time = 60, bombs = 1, isStarted = false, gameOver = false, currentMode = 'pistol';
+        let spawnRate = 2500;
+
+        function startGame() {
+            document.getElementById("overlay").style.display = "none";
+            isStarted = true;
+            manageSpawning();
+            startTimer();
+            manageClockSpawning();
+            generateMysteryEnv();
+        }
+
+        function getPlayerPos() { return document.querySelector("#rig").getAttribute("position"); }
+
+        function generateMysteryEnv() {
+            const container = document.querySelector("#envContainer");
+            for (let i = 0; i < 60; i++) {
+                const pillar = document.createElement("a-box");
+                const posX = (Math.random() - 0.5) * 200;
+                const posZ = (Math.random() - 0.5) * 200;
+                const height = 5 + Math.random() * 10;
+                pillar.setAttribute("position", `${posX} ${height/2} ${posZ}`);
+                pillar.setAttribute("width", "2"); pillar.setAttribute("depth", "2"); pillar.setAttribute("height", height);
+                pillar.setAttribute("color", "#333");
+                container.appendChild(pillar);
+            }
+        }
+
+        function manageClockSpawning() {
+            setInterval(() => {
+                if(!gameOver && isStarted) {
+                    if(document.querySelectorAll('.time-item').length < 2) spawnTimeItem();
+                }
+            }, 7000);
+        }
+
+        function spawnTimeItem() {
+            const item = document.createElement("a-image");
+            item.setAttribute("class", "clickable time-item");
+            item.setAttribute("src", "#clockIcon");
+            item.setAttribute("width", "1.2"); item.setAttribute("height", "1.2");
+            item.setAttribute("look-at", "[camera]");
+            item.setAttribute("material", "shader: flat; transparent: true; alphaTest: 0.5");
+            const p = getPlayerPos();
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 12 + Math.random() * 8;
+            const posX = p.x + Math.cos(angle) * dist;
+            const posZ = p.z + Math.sin(angle) * dist;
+            item.setAttribute("position", `${posX} 1.8 ${posZ}`);
+            item.setAttribute("animation", `property: position; dir: alternate; dur: 1000; loop: true; to: ${posX} 2.3 ${posZ}`);
+            item.addEventListener('click', () => {
+                time += 5;
+                document.querySelector("#timeText").setAttribute("value", time + "s");
+                item.remove();
+            });
+            document.querySelector("a-scene").appendChild(item);
+        }
+
+        function createBlood(pos) {
+            for (let i = 0; i < 6; i++) {
+                const b = document.createElement("a-sphere");
+                b.setAttribute("radius", "0.05"); b.setAttribute("color", "red");
+                b.setAttribute("position", `${pos.x} ${pos.y} ${pos.z + 0.3}`);
+                const dest = { x: pos.x+(Math.random()-0.5)*2, y: pos.y+(Math.random()-0.5)*2, z: pos.z+(Math.random()-0.5)*2 };
+                b.setAttribute("animation", `property: position; to: ${dest.x} ${dest.y} ${dest.z}; dur: 400`);
+                document.querySelector("a-scene").appendChild(b);
+                setTimeout(() => b.remove(), 400);
+            }
+        }
+
+        function startTimer() {
+            const timerInterval = setInterval(() => {
+                if (time > 0) {
+                    time--;
+                    document.querySelector("#timeText").setAttribute("value", time + "s");
+                    if (time < 15) spawnRate = 600;
+                } else {
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            gameOver = true;
+            document.exitPointerLock();
+            document.getElementById("gameOverScreen").style.display = "flex";
+            document.getElementById("finalScore").innerText = "FINAL KILLS: " + score;
+        }
+
+        function manageSpawning() {
+            const loop = () => {
+                if(!gameOver) {
+                    if(document.querySelectorAll('.zombie').length < 15) createZombie();
+                    setTimeout(loop, spawnRate);
+                }
+            };
+            loop();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'q') {
+                currentMode = (currentMode === 'pistol') ? 'bomb' : 'pistol';
+                document.querySelector("#gunModel").setAttribute("visible", currentMode === 'pistol');
+                document.querySelector("#bombModel").setAttribute("visible", currentMode === 'bomb');
+            }
+        });
+
+        window.addEventListener("mousedown", () => {
+            if (!isStarted || gameOver) return;
+            if (currentMode === 'pistol') {
+                document.querySelector("#sfxShoot").components.sound.stopSound();
+                document.querySelector("#sfxShoot").components.sound.playSound();
+                document.querySelector("#weaponContainer").setAttribute("animation", "property: position; to: 0.3 -0.2 -0.35; dur: 50; dir: alternate; loop: 1");
+            } else if (currentMode === 'bomb' && bombs > 0) {
+                bombs--;
+                document.querySelector("#bombText").setAttribute("value", "BOMB: " + bombs);
+                document.querySelector("#sfxBomb").components.sound.playSound();
+                document.querySelectorAll(".zombie").forEach(z => { if (z.getAttribute("visible")) z.emit('die'); });
+            }
+        });
+
+        function createZombie() {
+            const z = document.createElement("a-image");
+            z.setAttribute("class", "zombie clickable");
+            z.setAttribute("src", `#zombie${Math.floor(Math.random()*3)+1}`);
+            z.setAttribute("width", "1.8"); z.setAttribute("height", "2.2");
+            z.setAttribute("look-at", "[camera]");
+            z.setAttribute("material", "shader: flat; transparent: true; alphaTest: 0.5");
+            const p = getPlayerPos();
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 20 + Math.random() * 10;
+            const startX = p.x + Math.cos(angle) * dist;
+            const startZ = p.z + Math.sin(angle) * dist;
+            const height = 1 + Math.random() * 2; 
+            z.setAttribute("position", `${startX} ${height} ${startZ}`);
+            z.setAttribute("animation", `property: position; to: ${p.x} ${height} ${p.z}; dur: 15000; easing: linear`);
+            z.addEventListener('die', () => {
+                score++;
+                document.querySelector("#scoreText").setAttribute("value", "KILLS: " + score);
+                createBlood(z.getAttribute("position"));
+                z.remove();
+            });
+            z.addEventListener('click', () => { if (currentMode === 'pistol') z.emit('die'); });
+            document.querySelector("a-scene").appendChild(z);
+        }
+    </script>
+</body>
+</html>
